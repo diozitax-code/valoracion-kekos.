@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Valoración de Kekos - Boombang.TV</title>
+<style>
+/* Layout: una columna de tarjetas y un total fijo abajo */
+:root{--bg:#f4e3f3;--card:#fff;--fg:#241338;--mut:#6d5a7d;--acc:#c4168c;--soft:#f9e3f3;--line:#e6c6df;--total:#24103a;--ontotal:#fff;--gold:#ffd45a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#180d24;--card:#261636;--fg:#f7ecfb;--mut:#bda9ca;--acc:#e0409f;--soft:#35204a;--line:#4a2f60;--total:#0f0719;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#180d24;--card:#261636;--fg:#f7ecfb;--mut:#bda9ca;--acc:#e0409f;--soft:#35204a;--line:#4a2f60;--total:#0f0719;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 Arial,Helvetica,sans-serif}
+main{max-width:600px;margin:0 auto;padding-block:16px;padding-left:16px;padding-right:16px;display:flex;flex-direction:column;gap:14px}
+h1{margin:4px 0;text-align:center;font-size:22px;text-wrap:balance}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+h2{margin:0 0 12px;font-size:17px;color:var(--acc)}
+h3{margin:14px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:14px;min-width:0}
+input[type=number]{width:100%;min-width:0;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:16px;background:var(--card);color:var(--fg)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.note{margin:8px 0 0;font-size:12px;color:var(--mut)}
+.checks{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px}
+.checks label{flex-direction:row;align-items:center;cursor:pointer}
+.checks input{width:20px;height:20px;accent-color:var(--acc)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 78px 92px;gap:8px;align-items:center;background:var(--soft);border-radius:10px;padding:5px 6px 5px 12px;margin-bottom:5px;font-weight:700}
+.head{background:none;margin:0;padding-block:0;font-size:12px;color:var(--mut)}
+.row input[type=number]{min-height:36px}
+.total{position:sticky;bottom:env(safe-area-inset-bottom,0px);background:var(--total);color:var(--ontotal);border-radius:16px;padding:12px 16px}
+.total div{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.total b{font-size:22px;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
+.total small{font-size:12px}
+.total p{margin:6px 0 0;font-size:12px;opacity:.85}
+button{min-height:48px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <h1>Valoración de Kekos - Boombang.TV</h1>
+
+  <section>
+    <h2>Precio de las wins</h2>
+    <div class="grid">
+      <label>Wins mínimo (precio)<input id="minW" type="number" inputmode="decimal" min="0" value="13"></label>
+      <label>Wins máximo (precio)<input id="maxW" type="number" inputmode="decimal" min="0" value="15"></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Cantidad de wins por juego</h2>
+    <div class="grid" id="juegos"></div>
+  </section>
+
+  <section>
+    <h2>Datos de la cuenta</h2>
+    <div class="grid">
+      <label>Edad del keko<input id="edad" type="number" inputmode="numeric" min="0" value="0"></label>
+    </div>
+    <div class="checks">
+      <label><input id="piel" type="checkbox">Piel negra</label>
+      <label><input id="nick" type="checkbox">Buen nick</label>
+      <label><input id="datos" type="checkbox">Buenos datos</label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Accesorios</h2>
+    <p class="note">Poné cuántos tiene y cuánto vale cada uno en lingos.</p>
+    <div id="acc"></div>
+  </section>
+
+  <button id="reset" type="button">RESETEAR</button>
+
+  <div class="total" aria-live="polite">
+    <div><span>Valor mínimo</span><span><b id="rMin">0</b> <small>lingos de oro</small></span></div>
+    <div><span>Valor máximo</span><span><b id="rMax">0</b> <small>lingos de oro</small></span></div>
+    <p id="resumen"></p>
+  </div>
+</main>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+// [id, nombre, tramos: [desde, multiplicador]]
+var JUEGOS=[
+ ["ring","Ring",[[10000,.4],[7500,.35],[5000,.3],[1500,.25],[50,.2]]],
+ ["cocos","Cocos Locos",[[650,.15],[50,.12]]],
+ ["sendero","Sendero Oculto",[[15000,.25],[2000,.23],[1500,.22],[50,.2]]],
+ ["colapso","Colapso",[[500,.2],[400,.17],[200,.15],[25,.12]]],
+ ["papa","Papa Caliente",[[1000,.2],[500,.17],[100,.15],[50,.12]]],
+ ["simon","Simón Dice",[[2000,.3],[400,.25],[50,.2]]],
+ ["mano","Mano Oculta",[[10000,.25],[8000,.2],[4000,.15],[50,.12]]]
+];
+var ACC=[
+ ["Cabeza y cara",["Gorros","Cabeza","Boca","Halos"]],
+ ["Cuerpo",["Capas","Espalda","Alas","Auras"]],
+ ["Extras",["Mascotas","Skins de upper"]],
+ ["Perfil",["Bubbles","Fichas","Marcos"]]
+];
+$("juegos").innerHTML=JUEGOS.map(function(j){
+ return '<label>'+j[1]+'<input id="'+j[0]+'" type="number" inputmode="numeric" min="0" value="0"></label>'}).join("");
+var items=[],html='<div class="row head"><span></span><span>Cantidad</span><span>Lingos c/u</span></div>';
+ACC.forEach(function(g){
+ html+="<h3>"+g[0]+"</h3>";
+ g[1].forEach(function(n){
+  var i=items.push(n)-1;
+  html+='<div class="row"><span>'+n+'</span><input id="c'+i+'" type="number" inputmode="numeric" min="0" value="0" aria-label="Cantidad de '+n+'"><input id="p'+i+'" type="number" inputmode="decimal" min="0" value="0" aria-label="Lingos por unidad de '+n+'"></div>';
+ });
+});
+$("acc").innerHTML=html;
+
+function num(id){var n=parseFloat($(id).value);return isFinite(n)&&n>0?n:0}
+function edadValor(e){if(e>=1&&e<=6)return -10;if(e===11)return 10;if(e>11)return 15;return 0}
+
+function calcular(){
+ var min=0,max=0;
+ JUEGOS.forEach(function(j){
+  var v=num(j[0]),t=j[2].find(function(t){return v>=t[0]}),m=t?t[1]:0;
+  min+=Math.ceil(v*num("minW")/100*m);
+  max+=Math.ceil(v*num("maxW")/100*m);
+ });
+ var extra=edadValor(num("edad"))+($("piel").checked?50:0)+($("nick").checked?10:0)+($("datos").checked?10:0);
+ var total=0,acc=0;
+ items.forEach(function(n,i){total+=num("c"+i);acc+=num("c"+i)*num("p"+i)});
+ extra+=acc;
+ $("rMin").textContent=Math.round(min+extra).toLocaleString("es");
+ $("rMax").textContent=Math.round(max+extra).toLocaleString("es");
+ $("resumen").textContent="Accesorios: "+total+" ("+Math.round(acc).toLocaleString("es")+" lingos)";
+ // Recordar los precios cargados en este navegador
+ try{var p={};items.forEach(function(n,i){p[n]=$("p"+i).value});localStorage.setItem("preciosAcc",JSON.stringify(p))}catch(e){}
+}
+
+try{var g=JSON.parse(localStorage.getItem("preciosAcc")||"{}");items.forEach(function(n,i){if(n in g)$("p"+i).value=g[n]})}catch(e){}
+document.addEventListener("input",calcular);
+document.addEventListener("change",calcular);
+$("reset").addEventListener("click",function(){
+ // Los precios por unidad se conservan
+ JUEGOS.forEach(function(j){$(j[0]).value=0});
+ items.forEach(function(n,i){$("c"+i).value=0});
+ $("edad").value=0;$("minW").value=13;$("maxW").value=15;
+ $("piel").checked=$("nick").checked=$("datos").checked=false;
+ calcular();
+});
+calcular();
+})();
+</script>
+</body>
+</html>
